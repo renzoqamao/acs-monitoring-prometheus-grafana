@@ -1,0 +1,49 @@
+global:
+  scrape_interval: 15s  # Intervalo con el que Prometheus recoge las métricas.
+
+scrape_configs:
+  - job_name: 'alfresco'
+    static_configs:
+      - targets: ['192.168.1.120:8080']  # Asume que Alfresco está en el puerto 8080 del host.
+    metrics_path: "/alfresco/s/prometheus"
+    metric_relabel_configs:
+    - source_labels: [servicePath]
+      separator: ;
+      regex: /alfresco/api/-default-/(private|public)/([^/]+)/versions/([0-9]+(\.[0-9]+)*)/([^/]+)(/.*)?
+      target_label: alfresco_rest_api_version
+      replacement: $3
+      action: replace
+    - source_labels: [servicePath]
+      separator: ;
+      regex: /alfresco/api/-default-/(private|public)/([^/]+)/versions/([0-9]+(\.[0-9]+)*)/([^/]+)(/.*)?
+      target_label: alfresco_rest_api_model
+      replacement: $2
+      action: replace
+    - source_labels: [servicePath]
+      separator: ;
+      regex: /alfresco/api/-default-/(private|public)/([^/]+)/versions/([0-9]+(\.[0-9]+)*)/([^/]+)(/.*)?
+      target_label: alfresco_rest_api_endpoint
+      replacement: $5
+      action: replace
+    - separator: ;
+      regex: servicePath
+      replacement: $1
+      action: labeldrop
+  
+  ## Add Node Exporter
+  - job_name: 'node'
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ['192.168.1.120:9100']
+
+  ## Transform 
+  - job_name: 'transform-router'
+    scrape_interval: 5s
+    metrics_path: /actuator/prometheus
+    static_configs:
+    - targets: ['192.168.1.120:8095']
+  - job_name: 'transform-core-aio'
+    scrape_interval: 5s
+    metrics_path: /actuator/prometheus
+    static_configs:
+    - targets: ['192.168.1.120:8090'] 
